@@ -37,10 +37,16 @@ export function generateRefreshToken(userId: number) {
 
 export async function createRefreshToken(userId: number) {
     const token = generateRefreshToken(userId);
-    await prisma.refreshToken.create({
-        data: {
-            token,
+
+    await prisma.refreshToken.upsert({
+        where: { userId},
+        create: {
             userId,
+            token,
+            expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
+        },
+        update: {
+            token,
             expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
         },
     });

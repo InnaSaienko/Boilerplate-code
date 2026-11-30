@@ -61,10 +61,6 @@ export const login = asyncHandler(async (req, res) => {
         throw new HttpError(401, "Invalid credentials");
     }
 
-    await prisma.refreshToken.deleteMany({
-        where: {userId: user.id},
-    });
-
     const accessToken = generateAccessToken(user.id);
     const refreshToken = await createRefreshToken(user.id);
 
@@ -135,22 +131,15 @@ export const logout = asyncHandler(async (req, res) => {
 
 })
 
-export const me = asyncHandler(async (req, _res) => {
+export const me = asyncHandler(async (req, res) => {
     if (!req.user?.userId) {
         throw new HttpError(401, "Unauthorized");
     }
 
-    const user = await prisma.user.findUnique({
-        where: {id: Number(req.user.userId)},
-        select: {
-            id: true,
-            username: true,
-            email: true,
-            name: true,
-        },
-    });
+    const user = res.locals.user;
 
     if (!user) {
         throw new HttpError(404, "User not found");
     }
+    res.status(200).json({ user });
 })
