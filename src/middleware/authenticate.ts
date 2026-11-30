@@ -1,20 +1,37 @@
-import type {NextFunction, Request, Response} from "express";
-import {HttpError} from "../utils/httpError.ts";
-import {verifyAccessToken} from "../utils/token.service.ts";
+import type { NextFunction, Request, Response } from "express";
+import { HttpError } from "../utils/httpError.ts";
+import { verifyAccessToken } from "../utils/token.service.ts";
+import prisma from "../../prisma/client.ts";
 
-export function authenticate(req: Request, _res: Response, next: NextFunction) {
-    const authHeader = req.headers.authorization;
+export async function authenticate(req: Request, res: Response, next: NextFunction) {
+    const { authorization } = req.headers;
 
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-        return next(new HttpError(401, "Unauthorized"));
+    if (!authorization) {
+        return next(new HttpError(401, "Missing authorization header"));
     }
 
-    const token = authHeader.slice(7);
+    const [bearer, token] = authorization.split(" ");
+
+    if (bearer !== "Bearer" || !token) {
+        return next(new HttpError(401, "Expected authorization header: Bearer <token>"));
+    }
 
     try {
-        req.user = verifyAccessToken(token);
-        next();
+        const payload = verifyAccessToken(token);
 
+        const user = await prisma.user.findUnique({
+            where: { id: Number(payload.userId) },
+            omit: { password: true },
+        });
+
+        if (!user) {
+            return next(new HttpError(401, "User not found"));
+        }
+
+        req.user = payload;
+        res.locals.user = user;
+
+        next();
     } catch {
         next(new HttpError(401, "Invalid or expired token"));
     }
