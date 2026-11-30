@@ -9,7 +9,13 @@ export function errorHandler(
     if (err instanceof HttpError) {
         return res.status(err.status).json({ error: err.message });
     }
+    if (err.code === "P2025") {
+        return res.status(404).json({ error: "Resource not found" });
+    }
 
+    if (err.code === "P2002") {
+        return res.status(409).json({ error: "Unique constraint violation" });
+    }
     console.error(err);
     res.status(500).json({ error: "Internal server error" });
 }
