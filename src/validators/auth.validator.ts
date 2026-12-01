@@ -12,7 +12,7 @@ export const registerSchema = z.object({
 
 export const loginSchema = z.object({
     username: z.string().min(3).max(30).openapi({example: "Taras Petrikivka"}),
-    password: z.string().min(6).openapi({ example: "password123" }),
+    password: z.string().min(1).openapi({ example: "password123" }),
 });
 
 export const refreshSchema = z.object({
