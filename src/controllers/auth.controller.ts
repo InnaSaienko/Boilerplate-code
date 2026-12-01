@@ -119,7 +119,7 @@ export const refresh = asyncHandler(async (req, res) => {
 })
 
 export const logout = asyncHandler(async (req, res) => {
-    const {refreshToken} = req.body  as {refreshToken?: string};
+    const {refreshToken} = req.body as { refreshToken?: string };
 
     if (refreshToken) {
         await prisma.refreshToken.deleteMany({
@@ -132,14 +132,11 @@ export const logout = asyncHandler(async (req, res) => {
 })
 
 export const me = asyncHandler(async (req, res) => {
-    if (!req.user?.userId) {
-        throw new HttpError(401, "Unauthorized");
-    }
 
-    const user = res.locals.user;
-
-    if (!user) {
-        throw new HttpError(404, "User not found");
-    }
-    res.status(200).json({ user });
+    await prisma.refreshToken.deleteMany({
+        where: {
+            userId: Number(req.user!.userId)
+        },
+    });
+    res.status(204).send();
 })
