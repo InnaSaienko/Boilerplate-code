@@ -2,11 +2,28 @@ import {asyncHandler} from "../utils/asyncHandler.ts";
 import type {Request, Response} from "express";
 import prisma from "../../prisma/client.ts";
 import {HttpError} from "../utils/httpError.ts";
-import {CreateAnnouncementBody} from "../validators/announcments.validator.ts";
+import {CreateAnnouncementBody, UpdateAnnouncementBody} from "../validators/announcments.validator.ts";
 import {QueryParams} from "../middleware/validateQuery.ts";
+import {getOwnedAnnouncement} from "../utils/announcement.utils.ts";
 
-
-export const getAnnouncements = asyncHandler( async (req: Request, res: Response) => {
+const announcementSelect = {
+    id: true,
+    title: true,
+    description: true,
+    price: true,
+    category: true,
+    createdAt: true,
+    updatedAt: true,
+    user: {
+        select: {
+            id: true,
+            username: true,
+            email: true,
+            name: true,
+        },
+    },
+} as const;
+export const getAnnouncements = asyncHandler(async (_req: Request, res: Response) => {
     const query = res.locals.query as QueryParams;
     const search = query.search?.trim();
     const sort = query.sort === "oldest" ? "asc" : "desc";
@@ -15,22 +32,18 @@ export const getAnnouncements = asyncHandler( async (req: Request, res: Response
     const skip = (page - 1) * perPage;
 
     const where = search
-        ? { title: { contains: search, mode: "insensitive" as const } }
+        ? {title: {contains: search, mode: "insensitive" as const}}
         : {};
 
     const [data, total] = await Promise.all([
         prisma.announcement.findMany({
             where,
-            orderBy: { createdAt: sort },
+            orderBy: {createdAt: sort},
             skip,
             take: perPage,
-            include: {
-                user: {
-                    select: { id: true, username: true, email: true, name: true },
-                },
-            },
+            select: announcementSelect,
         }),
-        prisma.announcement.count({ where }),
+        prisma.announcement.count({where}),
     ]);
 
     const totalPages = Math.ceil(total / perPage);
@@ -47,12 +60,27 @@ export const getAnnouncements = asyncHandler( async (req: Request, res: Response
 
 });
 
+export const getAnnouncementById = asyncHandler(async (req, res) => {
+        const {id} = res.locals.params as { id: number };
+
+        const announcement = await prisma.announcement.findUnique({
+            where: {id},
+            select: announcementSelect,
+        });
+
+        if (!announcement) {
+            throw new HttpError(404, "Announcement not found");
+        }
+
+        res.status(200).json(announcement);
+    });
+
 export const createAnnouncement = asyncHandler(async (req: Request, res: Response) => {
     if (!req.user?.userId) {
         throw new HttpError(401, "Unauthorized");
     }
 
-    const { title, description, price, category } = req.body as CreateAnnouncementBody;
+    const {title, description, price, category} = req.body as CreateAnnouncementBody;
 
     const announcement = await prisma.announcement.create({
         data: {
@@ -62,12 +90,40 @@ export const createAnnouncement = asyncHandler(async (req: Request, res: Respons
             category,
             userId: Number(req.user.userId),
         },
-        include: {
-            user: {
-                select: { id: true, username: true, email: true, name: true },
-            },
-        },
+        select: announcementSelect,
     });
 
     res.status(201).json(announcement);
+});
+
+export const deleteAnnouncement = asyncHandler(async (req: Request, res: Response) => {
+    if (!req.user?.userId) {
+        throw new HttpError(401, "Unauthorized: !req.params.userId");
+    }
+    const {id} = res.locals.params as { id: number };
+
+    await getOwnedAnnouncement(id, Number(req.user.userId));
+
+    await prisma.announcement.delete({where: {id}});
+
+    res.status(204).end();
+});
+
+export const updateAnnouncement = asyncHandler(async (req, res) => {
+    if (!req.user?.userId) {
+        throw new HttpError(401, "Unauthorized");
+    }
+
+    const {id} = res.locals.params as { id: number };
+    const body = req.body as UpdateAnnouncementBody;
+
+    await getOwnedAnnouncement(id, Number(req.user.userId));
+
+    const updatedAnnouncement = await prisma.announcement.update({
+        where: {id},
+        data: body,
+        select: announcementSelect,
+    });
+
+    res.status(200).json(updatedAnnouncement);
 });
