@@ -5,6 +5,7 @@ import {HttpError} from "../utils/httpError.ts";
 import {CreateAnnouncementBody, UpdateAnnouncementBody} from "../validators/announcments.validator.ts";
 import {QueryParams} from "../middleware/validateQuery.ts";
 import {getOwnedAnnouncement} from "../utils/announcement.utils.ts";
+import {logger} from "../logger.ts";
 
 const announcementSelect = {
     id: true,
@@ -92,6 +93,11 @@ export const createAnnouncement = asyncHandler(async (req: Request, res: Respons
         },
         select: announcementSelect,
     });
+
+    logger.info(
+        { announcementId: announcement.id, userId: Number(req.user!.userId), category },
+        "Announcement created",
+    );
 
     res.status(201).json(announcement);
 });

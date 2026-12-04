@@ -10,6 +10,9 @@ import helmet from "helmet";
 import cors from "cors";
 import {HttpError} from "./src/utils/httpError.ts";
 import {authLimiter} from "./src/middleware/rateLimiter.ts";
+import {pinoHttp} from "pino-http";
+import {logger} from "./src/logger.ts";
+import {randomUUID} from "node:crypto";
 
 const app = express();
 
@@ -54,6 +57,21 @@ app.use(
 app.use(cookieParser());
 app.use(express.json());
 
+app.use(
+    pinoHttp({
+        logger,
+        genReqId: (req) => {
+            const header = req.headers["x-request-id"];
+            return typeof header === "string" ? header : randomUUID();
+        },
+        customLogLevel: (_req, res, err) => {
+            if (err || res.statusCode >= 500) return "error";
+            if (res.statusCode >= 400) return "warn";
+            return "info";
+        },
+    }),
+);
+
 app.use("/auth", authLimiter, authRoutes);
 app.use("/announcements", announceRouter);
 
@@ -68,5 +86,5 @@ app.use(errorHandler);
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`,);
+  logger.info({ port: PORT }, "Server started");
 });

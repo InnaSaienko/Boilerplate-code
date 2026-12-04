@@ -1,5 +1,6 @@
 import type {Request, Response, NextFunction} from "express";
 import {HttpError} from "../utils/httpError.ts";
+import {logger} from "../logger.ts";
 
 export function errorHandler(
     err: any,
@@ -25,6 +26,6 @@ export function errorHandler(
     if (err.code === "P2002") {
         return res.status(409).json({error: "Unique constraint violation"});
     }
-    console.error(err);
+    logger.error({ err }, "Unhandled error");
     res.status(500).json({error: "Internal server error"});
 }

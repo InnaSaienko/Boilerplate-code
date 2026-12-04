@@ -7,6 +7,7 @@ import {
 import {asyncHandler} from "../utils/asyncHandler.ts";
 import {HttpError} from "../utils/httpError.ts";
 import {LoginBody, RefreshInput, RegisterBody} from "../validators/auth.validator.ts";
+import {logger} from "../logger.ts";
 
 export const register = asyncHandler(async (req, res) => {
     const {username, email, password, name} = req.body as RegisterBody;
@@ -36,6 +37,8 @@ export const register = asyncHandler(async (req, res) => {
     const accessToken = generateAccessToken(user.id);
     const refreshToken = await createRefreshToken(user.id);
 
+    logger.info({ userId: user.id, username: user.username }, "User registered");
+
     res.status(201).json({
         user: {
             id: user.id,
@@ -63,6 +66,8 @@ export const login = asyncHandler(async (req, res) => {
 
     const accessToken = generateAccessToken(user.id);
     const refreshToken = await createRefreshToken(user.id);
+
+    logger.info({ userId: user.id, username: user.username }, "User logged in");
 
     res.status(200).json({
         user: {
