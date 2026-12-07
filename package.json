@@ -4,6 +4,7 @@
   "description": "REST API Bulletin Board — a learning backend project built with Node.js + Express 5 and JWT authentication with refresh tokens. Users can register, create, edit, and delete their own announcements, while anonymous visitors can browse the list and view details. Uses PostgreSQL via Prisma 7, Zod validation, bcrypt for passwords, and Swagger/OpenAPI for documentation. Supports pagination, search, and sorting of announcements.",
   "main": "index.js",
   "scripts": {
+    "test": "vitest run",
     "start": "tsx app.ts",
     "dev": "tsx --watch app.ts",
     "prisma:migrate": "prisma migrate dev",
@@ -31,6 +32,7 @@
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
     "swagger-ui-express": "^5.0.1",
+    "vitest": "^5.1.2",
     "zod": "^4.3.6"
   },
   "devDependencies": {
@@ -41,9 +43,11 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/multer": "^2.3.0",
     "@types/node": "^25.5.2",
+    "@types/supertest": "^7.2.1",
     "@types/swagger-ui-express": "^4.1.8",
     "pino-pretty": "^13.2.0",
     "prisma": "^7.6.0",
+    "supertest": "^7.3.2",
     "tsx": "^4.21.0",
     "typescript": "^6.0.2"
   }

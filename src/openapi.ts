@@ -15,6 +15,7 @@ import {
   announcementIdSchema,
   createAnnouncementSchema,
   querySchema,
+  updateAnnouncementSchema,
 } from "./validators/announcments.validator.ts";
 
 extendZodWithOpenApi(z);
@@ -163,7 +164,7 @@ registry.registerPath({
     body: {
       content: {
         "multipart/form-data": {
-          schema: createAnnouncementSchema.extend({
+          schema: updateAnnouncementSchema.extend({
             image: z.any().optional().openapi({ type: "string", format: "binary" }),
           }),
         },

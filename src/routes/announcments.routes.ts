@@ -22,7 +22,7 @@ const announceRouter = Router();
 announceRouter.get("/", validateQuery(querySchema), getAnnouncements);
 announceRouter.get("/:id", validateParams(announcementIdSchema), getAnnouncementById);
 announceRouter.post("/", authenticate, uploadImage, validateBody(createAnnouncementSchema), createAnnouncement);
-announceRouter.patch("/:id", authenticate, uploadImage, validateParams(announcementIdSchema), validateBody(updateAnnouncementSchema), updateAnnouncement);
+announceRouter.patch("/:id", authenticate, validateParams(announcementIdSchema), uploadImage, validateBody(updateAnnouncementSchema), updateAnnouncement);
 announceRouter.delete("/:id", authenticate, validateParams(announcementIdSchema), deleteAnnouncement
 );
 
