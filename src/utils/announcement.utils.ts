@@ -1,5 +1,7 @@
 import prisma from "../../prisma/client.ts";
 import { HttpError } from "./httpError.ts";
+import cloudinary from "./cloudinary.ts";
+import * as fsp from "node:fs/promises";
 
 export async function getOwnedAnnouncement(id: number, userId: number) {
     const announcement = await prisma.announcement.findUnique({
@@ -16,4 +18,17 @@ export async function getOwnedAnnouncement(id: number, userId: number) {
     }
 
     return announcement;
+}
+
+export async function uploadImageToCloudinary(filePath: string)     {
+    try {
+        const result = await cloudinary.uploader.upload(filePath, {
+            folder: "photos",
+            resource_type: "image",
+        });
+
+        return result.secure_url;
+    } finally {
+        await fsp.unlink(filePath).catch(() => undefined);
+    }
 }

@@ -15,13 +15,14 @@ import {validateQuery} from "../middleware/validateQuery.ts";
 import {authenticate} from "../middleware/authenticate.ts";
 import {validateBody} from "../middleware/validateBody.ts";
 import {validateParams} from "../middleware/validateParams.ts";
+import {uploadImage} from "../middleware/uploadImage.ts";
 
 const announceRouter = Router();
 
 announceRouter.get("/", validateQuery(querySchema), getAnnouncements);
 announceRouter.get("/:id", validateParams(announcementIdSchema), getAnnouncementById);
-announceRouter.post("/", authenticate, validateBody(createAnnouncementSchema), createAnnouncement);
-announceRouter.patch("/:id", authenticate, validateParams(announcementIdSchema), validateBody(updateAnnouncementSchema), updateAnnouncement);
+announceRouter.post("/", authenticate, uploadImage, validateBody(createAnnouncementSchema), createAnnouncement);
+announceRouter.patch("/:id", authenticate, uploadImage, validateParams(announcementIdSchema), validateBody(updateAnnouncementSchema), updateAnnouncement);
 announceRouter.delete("/:id", authenticate, validateParams(announcementIdSchema), deleteAnnouncement
 );
 

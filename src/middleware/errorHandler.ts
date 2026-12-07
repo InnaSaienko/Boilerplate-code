@@ -1,12 +1,27 @@
 import type {Request, Response, NextFunction} from "express";
 import {HttpError} from "../utils/httpError.ts";
 import {logger} from "../logger.ts";
+import multer from "multer";
+import * as fsp from "node:fs/promises";
+import {MAX_FILE_SIZE} from "./uploadImage.ts";
 
 export function errorHandler(
     err: any,
-    _req: Request,
+    req: Request,
     res: Response,
     _next: NextFunction) {
+
+    if (req.file?.path) {
+        void fsp.unlink(req.file.path).catch(() => undefined);
+    }
+
+    if (err instanceof multer.MulterError) {
+        const message = err.code === "LIMIT_FILE_SIZE"
+            ? `File too large (max ${MAX_FILE_SIZE}B)`
+            : err.message;
+        return res.status(400).json({ error: message });
+    }
+
     if (err.type === "entity.parse.failed") {
         return res.status(400).json({
             error: "Invalid JSON",

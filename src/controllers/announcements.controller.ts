@@ -4,7 +4,7 @@ import prisma from "../../prisma/client.ts";
 import {HttpError} from "../utils/httpError.ts";
 import {CreateAnnouncementBody, UpdateAnnouncementBody} from "../validators/announcments.validator.ts";
 import {QueryParams} from "../middleware/validateQuery.ts";
-import {getOwnedAnnouncement} from "../utils/announcement.utils.ts";
+import {getOwnedAnnouncement, uploadImageToCloudinary} from "../utils/announcement.utils.ts";
 import {logger} from "../logger.ts";
 
 const announcementSelect = {
@@ -13,6 +13,7 @@ const announcementSelect = {
     description: true,
     price: true,
     category: true,
+    imageUrl: true,
     createdAt: true,
     updatedAt: true,
     user: {
@@ -62,19 +63,19 @@ export const getAnnouncements = asyncHandler(async (_req: Request, res: Response
 });
 
 export const getAnnouncementById = asyncHandler(async (req, res) => {
-        const {id} = res.locals.params as { id: number };
+    const {id} = res.locals.params as { id: number };
 
-        const announcement = await prisma.announcement.findUnique({
-            where: {id},
-            select: announcementSelect,
-        });
-
-        if (!announcement) {
-            throw new HttpError(404, "Announcement not found");
-        }
-
-        res.status(200).json(announcement);
+    const announcement = await prisma.announcement.findUnique({
+        where: {id},
+        select: announcementSelect,
     });
+
+    if (!announcement) {
+        throw new HttpError(404, "Announcement not found");
+    }
+
+    res.status(200).json(announcement);
+});
 
 export const createAnnouncement = asyncHandler(async (req: Request, res: Response) => {
     if (!req.user?.userId) {
@@ -83,6 +84,8 @@ export const createAnnouncement = asyncHandler(async (req: Request, res: Respons
 
     const {title, description, price, category} = req.body as CreateAnnouncementBody;
 
+    const imageUrl = req.file ? await uploadImageToCloudinary(req.file.path) : undefined;
+
     const announcement = await prisma.announcement.create({
         data: {
             title,
@@ -90,14 +93,18 @@ export const createAnnouncement = asyncHandler(async (req: Request, res: Respons
             price,
             category,
             userId: Number(req.user.userId),
+            ...(imageUrl ? {imageUrl} : {}),
         },
         select: announcementSelect,
     });
 
     logger.info(
-        { announcementId: announcement.id, userId: Number(req.user!.userId), category },
+        {announcementId: announcement.id, userId: Number(req.user!.userId), category},
         "Announcement created",
     );
+    if (imageUrl) {
+        logger.info({announcementId: announcement.id, userId: Number(req.user!.userId)}, "Announcement photo uploaded");
+    }
 
     res.status(201).json(announcement);
 });
@@ -125,11 +132,20 @@ export const updateAnnouncement = asyncHandler(async (req, res) => {
 
     await getOwnedAnnouncement(id, Number(req.user.userId));
 
+    if (Object.keys(body).length === 0 && !req.file) {
+        throw new HttpError(400, "At least one field or image must be provided");
+    }
+
+    const imageUrl = req.file ? await uploadImageToCloudinary(req.file.path) : undefined;
+
     const updatedAnnouncement = await prisma.announcement.update({
         where: {id},
-        data: body,
+        data: {...body, ...(imageUrl ? {imageUrl} : {})},
         select: announcementSelect,
     });
 
+    if (imageUrl) {
+        logger.info({announcementId: id, userId: Number(req.user!.userId)}, "Announcement photo uploaded");
+    }
     res.status(200).json(updatedAnnouncement);
 });

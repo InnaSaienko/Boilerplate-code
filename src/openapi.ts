@@ -15,7 +15,6 @@ import {
   announcementIdSchema,
   createAnnouncementSchema,
   querySchema,
-  updateAnnouncementSchema,
 } from "./validators/announcments.validator.ts";
 
 extendZodWithOpenApi(z);
@@ -139,7 +138,11 @@ registry.registerPath({
   request: {
     body: {
       content: {
-        "application/json": { schema: createAnnouncementSchema },
+        "multipart/form-data": {
+          schema: createAnnouncementSchema.extend({
+            image: z.any().optional().openapi({ type: "string", format: "binary" }),
+          }),
+        },
       },
     },
   },
@@ -159,7 +162,11 @@ registry.registerPath({
     params: announcementIdSchema,
     body: {
       content: {
-        "application/json": { schema: updateAnnouncementSchema },
+        "multipart/form-data": {
+          schema: createAnnouncementSchema.extend({
+            image: z.any().optional().openapi({ type: "string", format: "binary" }),
+          }),
+        },
       },
     },
   },
